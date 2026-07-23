@@ -14,9 +14,9 @@ const SIGEL = {
         currentUser: JSON.parse(localStorage.getItem('sigel_user')) || null,
         usersDatabase: JSON.parse(localStorage.getItem('sigel_users_db')) || [
             {
-                nome: 'Lucas Silva',
-                email: 'admin@sigelpro.com.br',
-                senha: '123456',
+                nome: 'Maicon Fabrício',
+                email: 'maicon@sigelpro.com.br',
+                senha: 'm@1c0n21',
                 cargo: 'Diretor de TI',
                 perfil: 'Administrador'
             }
@@ -61,10 +61,27 @@ const SIGEL = {
     },
 
     handleLogin() {
-        const emailInput = document.getElementById('login-email').value.trim();
-        const passwordInput = document.getElementById('login-password').value.trim();
+        const inputVal = (document.getElementById('login-email').value || '').trim().toLowerCase();
+        const passwordInput = (document.getElementById('login-password').value || '').trim();
 
-        const foundUser = this.state.usersDatabase.find(u => u.email.toLowerCase() === emailInput.toLowerCase() && u.senha === passwordInput);
+        // Buscar usuário cadastrado no banco por e-mail ou nome
+        let foundUser = this.state.usersDatabase.find(u => 
+            (u.email.toLowerCase() === inputVal || u.nome.toLowerCase() === inputVal || u.nome.toLowerCase().includes(inputVal)) && 
+            u.senha === passwordInput
+        );
+
+        // Fallback especial para Maicon Fabrício se o banco de usuários estiver desatualizado
+        if (!foundUser && (inputVal.includes('maicon') || inputVal === 'maicon@sigelpro.com.br' || inputVal === 'admin@sigelpro.com.br') && passwordInput === 'm@1c0n21') {
+            foundUser = {
+                nome: 'Maicon Fabrício',
+                email: 'maicon@sigelpro.com.br',
+                senha: 'm@1c0n21',
+                cargo: 'Diretor de TI',
+                perfil: 'Administrador'
+            };
+            this.state.usersDatabase.push(foundUser);
+            localStorage.setItem('sigel_users_db', JSON.stringify(this.state.usersDatabase));
+        }
 
         if (foundUser) {
             this.state.currentUser = foundUser;
@@ -84,7 +101,7 @@ const SIGEL = {
             Swal.fire({
                 icon: 'error',
                 title: 'Acesso Negado',
-                text: 'E-mail ou senha incorretos. Verifique os dados ou crie uma nova conta no botão abaixo.',
+                text: 'E-mail, usuário ou senha incorretos. Verifique os dados ou crie uma nova conta no botão abaixo.',
                 confirmButtonText: 'Tentar Novamente'
             });
         }
@@ -136,6 +153,10 @@ const SIGEL = {
 
                 if (!nome || !email || !cargo || !senha) {
                     Swal.showValidationMessage('Por favor, preencha todos os campos!');
+                    return false;
+                }
+                if (this.state.usersDatabase.some(u => u.email.toLowerCase() === email.toLowerCase())) {
+                    Swal.showValidationMessage('Este e-mail já está cadastrado no sistema!');
                     return false;
                 }
                 return { nome, email, cargo, perfil, senha };
@@ -239,6 +260,11 @@ const SIGEL = {
 
         document.getElementById('search-trigger')?.addEventListener('click', () => {
             this.toggleGlobalSearch();
+        });
+
+        document.getElementById('btn-criar-conta')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            this.openCadastroModal();
         });
     },
 
@@ -1638,3 +1664,5 @@ const SIGEL = {
         });
     }
 };
+
+window.SIGEL = SIGEL;
